@@ -64,6 +64,18 @@ def test_field_transform_unknown_action_raises():
         field_transform(pd.DataFrame({"s": ["x"]}), make_ctx(Contract(), rules), {})
 
 
+def test_field_transform_to_numeric():
+    """Providers that serialise prices as decimal strings need an action that
+    parses them; unparseable values become NaN rather than raising."""
+    rules = Rules(transform={"close": TransformSpec(kind="action", action="to_numeric")})
+    df = pd.DataFrame({"close": ["24773.0200", "-0.4500", "", None]})
+    out = field_transform(df, make_ctx(Contract(), rules), {})
+    assert pd.api.types.is_numeric_dtype(out["close"])
+    assert out["close"].iloc[0] == pytest.approx(24773.02)
+    assert out["close"].iloc[1] == pytest.approx(-0.45)
+    assert out["close"].iloc[2:].isna().all()
+
+
 def test_type_conversion():
     c = Contract(
         fields={"x": FieldSpec(name="x", type="int")},

@@ -126,11 +126,23 @@ def _float_to_compact(s: pd.Series) -> pd.Series:
     return s.apply(norm)
 
 
+def _to_numeric(s: pd.Series) -> pd.Series:
+    """Coerce a string-typed numeric column into real numbers.
+
+    Providers that serialise prices/percentages as decimal strings (ftshare
+    does this for OHLC and pct fields) cannot feed ``factor`` transforms or
+    numeric contract validation. Unparseable values become NaN, matching the
+    engine's null semantics elsewhere.
+    """
+    return pd.to_numeric(s, errors="coerce")
+
+
 DEFAULT_ACTIONS: dict[str, Any] = {
     "symbol_to_standard": _symbol_to_standard,
     "date_to_compact": _date_to_compact,
     "datetime_to_compact": _datetime_to_compact,
     "zero_to_nan": _zero_to_nan,
+    "to_numeric": _to_numeric,
     "symbol_suffix": _symbol_suffix,
     "us_symbol_suffix": _us_symbol_suffix,
     "float_to_compact": _float_to_compact,
