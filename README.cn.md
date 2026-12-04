@@ -78,6 +78,8 @@ for out in result.outputs:
 
 - **Contract**：字段、类型、输出列、唯一行键、排序。由上层解析配置后注入，引擎不读配置文件。
 - **FieldSpec.required**：三态。`True` 缺失即报错；`False` 显式允许缺失（补空列）；`None` 未声明时由引擎推导——参与 `sort` / `keys` 的列自动为 `True`，其余为 `False`。
+- **ReadOptions**：列裁剪由引擎从契约与规则推导；`extra_columns` 声明只有 middleware 才读的列，`derive_columns=False` 直接读全表（列名要等 middleware 改写后才成立时用）。
+- **规则指纹**：`engine.fingerprint(request)` 与产物里的 `meta.rule_signature` 是同一个值（契约 + 规则 + middleware 注册表），上层据此判断既有产物是否过期，无需读数据。
 - **Rules**：`mapping` / `value_map` / `transform` / `filters` / `outputs` 等，替代 middleware 内的全局配置读取。
 - **Middleware**：统一签名 `(df, ctx, params) -> df | None`。`order` 决定执行顺序，`params` 是声明式参数（计入规则指纹），`enabled` 是开关；`MiddlewareOverride` 可按请求覆盖。
 - **order 分段**：`10-19` 预处理、`20-29` dtype、`30-39` 填充、`40-49` 公式、`50-69` 校验/去重、`90-99` 输出。

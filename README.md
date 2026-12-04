@@ -78,6 +78,8 @@ for out in result.outputs:
 
 - **Contract** — fields, types, output columns, unique-row keys and sort order. The caller parses config files and injects contracts; the engine never reads configuration.
 - **FieldSpec.required** — tri-state. `True`: a missing column is an error. `False`: explicitly optional (filled with nulls). `None`: not declared; the engine infers it — columns used in `sort` or `keys` become `True`, all others `False`.
+- **ReadOptions** — the engine derives the columns to read from the contracts and rules; `extra_columns` declares columns only a middleware reads, and `derive_columns=False` reads the whole file (needed when the final names only exist after a middleware rewrites them).
+- **Rule fingerprint** — `engine.fingerprint(request)` is the same value the outputs carry as `meta.rule_signature` (contracts + rules + middleware registry), so a caller can tell whether an existing output is stale without reading data.
 - **Rules** — `mapping` / `value_map` / `transform` / `filters` / `outputs`, etc. They replace global config lookups inside middlewares.
 - **Middleware** — unified signature `(df, ctx, params) -> df | None`. `order` decides execution position, `params` are declarative (and part of the rule fingerprint), `enabled` is the on/off switch, and `MiddlewareOverride` can change both per request.
 - **Order bands** — `10-19` preprocessing, `20-29` dtype, `30-39` fill, `40-49` formulas, `50-69` validation / dedupe, `90-99` output.

@@ -206,7 +206,7 @@ The sole entry-point parameter:
 - `input`: a **single** parquet path or an in-memory DataFrame;
 - `contracts`: `output name -> Contract` (only the ones needed for this run);
 - `rules`: generic rules;
-- `options`: `strict` / `hash_algorithm` / column pruning / `middleware_overrides` (request-level middleware overrides);
+- `options`: `strict` / `hash_algorithm` / column pruning (`ReadOptions.columns` explicit, `extra_columns` for middleware-only columns, `derive_columns=False` reads the whole file) / `middleware_overrides` (request-level middleware overrides);
 - `fork_plans`: an optional explicit fork plan.
 
 ### 5.4 CleanContext

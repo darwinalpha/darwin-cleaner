@@ -186,3 +186,56 @@ def test_build_plan_is_side_effect_free():
     plan = engine.build_plan(req)
     assert len(plan) == 1
     assert [s.name for s in plan[0].steps][-1] == "sort"
+
+
+def test_read_options_control_parquet_pruning(tmp_path):
+    """A column no contract/rule names is dropped by default, kept on request."""
+    from darwin_cleaner import ReadOptions, middleware
+
+    @middleware(order=16, version="1")
+    def add_extra(df, ctx, params):
+        # runs at order=16, i.e. before type_conversion turns ``close`` numeric
+        if "extra_col" in df.columns and "close" in df.columns:
+            df["close"] = pd.to_numeric(df["close"]) + df["extra_col"]
+        return df
+
+    frame = sample_df()
+    frame["extra_col"] = 1.0
+    path = tmp_path / "raw.parquet"
+    frame.to_parquet(path, index=False)
+
+    registry = MiddlewareRegistryImpl()
+    registry.builtins()
+    registry.register(add_extra)
+    engine = CleaningEngine(registry)
+
+    def run(read):
+        return engine.clean(
+            CleanRequest(
+                input=path,
+                contracts={"t": make_contract()},
+                rules=Rules(mapping={"raw_symbol": "symbol"}),
+                options=CleanOptions(read=read),
+            )
+        ).outputs[0].data["close"].tolist()
+
+    pruned = run(ReadOptions())
+    with_extra = run(ReadOptions(extra_columns=("extra_col",)))
+    full = run(ReadOptions(derive_columns=False))
+
+    # rows come back sorted by symbol (sh.600000 twice, then sz.000001)
+    assert pruned == pytest.approx([10.5, 10.5, 20.3])       # extra_col not read
+    assert with_extra == pytest.approx([11.5, 11.5, 21.3])   # read via extra_columns
+    assert full == with_extra                                # no pruning reads it too
+
+
+def test_fingerprint_is_public_and_matches_meta():
+    engine = make_engine()
+    req = CleanRequest(
+        input=sample_df(),
+        contracts={"t": make_contract()},
+        rules=Rules(mapping={"raw_symbol": "symbol"}),
+    )
+    # computable before any run (freshness gate on the application side)
+    assert engine.fingerprint(req) == engine.clean(req).outputs[0].meta.rule_signature
+

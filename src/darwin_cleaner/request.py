@@ -26,9 +26,23 @@ InputData = Union[Path, "pd.DataFrame"]
 
 @dataclass(frozen=True)
 class ReadOptions:
-    """Read options. Column pruning is derived by the engine from the contract and can also be explicitly overridden by the caller."""
+    """Read options.
+
+    Column pruning is derived by the engine from the contracts and rules, so a
+    caller normally passes nothing:
+
+    - ``extra_columns``: columns a middleware reads directly and the engine
+      therefore cannot know about from the contract/rules alone.
+    - ``derive_columns=False``: read the whole file. Needed when the final
+      column names only exist after a middleware rewrites them (e.g. a
+      flattened MultiIndex), because a prune keyed on contract names would
+      drop them.
+    - ``columns``: explicit prune list, overriding derivation entirely.
+    """
 
     columns: tuple[str, ...] | None = None
+    extra_columns: tuple[str, ...] = ()
+    derive_columns: bool = True
     storage_options: Mapping[str, Any] | None = None
 
 

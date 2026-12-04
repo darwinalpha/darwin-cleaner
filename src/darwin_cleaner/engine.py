@@ -35,7 +35,7 @@ from darwin_cleaner.results import (
 if TYPE_CHECKING:
     pass
 
-ENGINE_VERSION = "0.4.3"
+ENGINE_VERSION = "0.5.0"
 
 
 @dataclass(frozen=True)
@@ -129,11 +129,7 @@ class CleaningEngine:
             self._preflight(request)
             df = self._read_input(request)
             resolved = self._registry.resolve(request.options.middleware_overrides)
-            signature = _signature(
-                self._contract_signature(request),
-                self._rules_signature(request),
-                self._registry.signature(request.options.middleware_overrides),
-            )
+            signature = self.fingerprint(request)
             plans = request.rules.to_fork_plans()
             if not plans:
                 # With no filters / outputs, fall back to a single column fork: produce all injected contracts
@@ -211,8 +207,9 @@ class CleaningEngine:
         if isinstance(source, pd.DataFrame):
             df = source.copy()
         else:
-            columns = request.options.read.columns
-            if columns is None:
+            read = request.options.read
+            columns = read.columns
+            if columns is None and read.derive_columns:
                 columns = self._derive_columns(request)
             read_cols = None
             if columns:
@@ -249,6 +246,9 @@ class CleaningEngine:
         for spec in request.rules.filters.values():
             if spec.field and spec.field not in needed:
                 needed.append(spec.field)
+        for column in request.options.read.extra_columns:
+            if column not in needed:
+                needed.append(column)
         return tuple(needed)
 
     @staticmethod
@@ -351,6 +351,22 @@ class CleaningEngine:
     # ------------------------------------------------------------
     # Fingerprints
     # ------------------------------------------------------------
+
+    def fingerprint(self, request: CleanRequest) -> str:
+        """Stable run fingerprint: contracts + rules + resolved middleware set.
+
+        This is the public counterpart of the value the engine embeds in every
+        output's ``CleanMeta.rule_signature``. An application tier compares it
+        against an existing output's recorded signature to decide whether that
+        output is stale after a config or middleware change -- without reading
+        any data. It is a pure function of the request, so it can be computed
+        for a unit that has not run yet.
+        """
+        return _signature(
+            self._contract_signature(request),
+            self._rules_signature(request),
+            self._registry.signature(request.options.middleware_overrides),
+        )
 
     @staticmethod
     def _contract_signature(request: CleanRequest) -> list[dict[str, Any]]:

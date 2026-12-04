@@ -206,7 +206,7 @@ sequenceDiagram
 - `input`：**单个** parquet 路径或内存 DataFrame；
 - `contracts`：`输出名 -> Contract`（只需本次产出的几个）；
 - `rules`：通用规则；
-- `options`：`strict` / `hash_algorithm` / 列裁剪 / `middleware_overrides`（请求级 middleware 覆盖）；
+- `options`：`strict` / `hash_algorithm` / 列裁剪（`ReadOptions.columns` 显式指定、`extra_columns` 供 middleware 读取、`derive_columns=False` 读全表）/ `middleware_overrides`（请求级 middleware 覆盖）；
 - `fork_plans`：可选显式分叉计划。
 
 ### 5.4 CleanContext
