@@ -48,9 +48,17 @@ class ReadOptions:
 
 @dataclass(frozen=True)
 class CleanOptions:
-    """Cleaning options."""
+    """Cleaning options.
+
+    ``allow_empty``: when False (default) an output with 0 rows is a failure
+    (``CleanerDataEmptyError``); when True a 0-row output is a success carrying
+    an empty frame. Deciding whether empty output is acceptable is the
+    application tier's policy, not the engine's -- pass True there and let the
+    checkpoint tier mark the unit ``empty.``.
+    """
 
     strict: bool = True
+    allow_empty: bool = False
     hash_algorithm: str = "sha256"
     collect_validation_samples: int = 100
     read: ReadOptions = field(default_factory=ReadOptions)

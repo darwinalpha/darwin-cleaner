@@ -151,6 +151,30 @@ def test_empty_input_returns_failed_result():
     assert any("0 rows" in e for e in result.errors)
 
 
+def test_allow_empty_keeps_zero_row_output_as_success():
+    """allow_empty=True: a 0-row output is a success carrying an empty frame."""
+    c = make_contract()
+    rules = Rules(
+        mapping={"raw_symbol": "symbol"},
+        filters={"none": RowForkSpec(key="none", field="raw_symbol", regex="^ZZZ", outputs=("t",))},
+    )
+    result = make_engine().clean(
+        CleanRequest(
+            input=sample_df(),
+            contracts={"t": c},
+            rules=rules,
+            options=CleanOptions(allow_empty=True),
+        )
+    )
+    assert result.status == "success"
+    assert len(result.outputs) == 1
+    out = result.outputs[0]
+    assert out.status == "success"
+    assert out.data.empty
+    assert out.meta.rows == 0
+    assert out.meta.rule_signature  # still fingerprinted like any other output
+
+
 def test_parquet_input(tmp_path):
     path = tmp_path / "raw.parquet"
     sample_df().to_parquet(path, index=False)

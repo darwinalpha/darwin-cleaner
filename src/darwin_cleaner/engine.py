@@ -35,7 +35,7 @@ from darwin_cleaner.results import (
 if TYPE_CHECKING:
     pass
 
-ENGINE_VERSION = "0.5.0"
+ENGINE_VERSION = "0.5.1"
 
 
 @dataclass(frozen=True)
@@ -225,7 +225,7 @@ class CleaningEngine:
             except Exception as exc:
                 raise CleanerDataNotFoundError(f"Failed to read parquet: {source}: {exc}") from exc
 
-        if df.empty:
+        if df.empty and not request.options.allow_empty:
             raise CleanerDataEmptyError("Input data has 0 rows")
         return df
 
@@ -313,7 +313,7 @@ class CleaningEngine:
                 if result is not None:
                     current = result
 
-            if current.empty:
+            if current.empty and not request.options.allow_empty:
                 raise CleanerDataEmptyError(f"Output {output_name} has 0 rows")
 
             report.bump_stat("rows_out", len(current))
